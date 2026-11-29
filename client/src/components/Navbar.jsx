@@ -21,22 +21,6 @@ function Navbar({ search = "", setSearch = () => {} }) {
                 : "text-gray-600 hover:text-green-600"
         }`;
 
-        const [userId, setUserId] = useState(
-    () => localStorage.getItem("userId")
-);
-
-useEffect(() => {
-    const updateAuth = () => {
-        setUserId(localStorage.getItem("userId"));
-    };
-
-    window.addEventListener("authChange", updateAuth);
-
-    return () => {
-        window.removeEventListener("authChange", updateAuth);
-    };
-}, []);
-
     // Authentication state synchronization
     useEffect(() => {
         const syncAuth = () => {
@@ -122,7 +106,6 @@ useEffect(() => {
 
     return (
         <nav className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur-md">
-
             <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
 
                 {/* Logo */}
@@ -247,14 +230,12 @@ useEffect(() => {
                             </svg>
                         )}
                     </button>
-
                 </div>
             </div>
 
             {/* Mobile / Tablet Menu */}
             {menuOpen && (
                 <div className="border-t border-gray-100 bg-white px-5 py-5 lg:hidden">
-
                     <div className="flex flex-col gap-4">
 
                         {/* Mobile Navigation */}
@@ -296,11 +277,9 @@ useEffect(() => {
                                 Login
                             </Link>
                         )}
-
                     </div>
                 </div>
             )}
-
         </nav>
     );
 }
