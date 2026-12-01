@@ -37,6 +37,47 @@ function Navbar({ search = "", setSearch = () => {} }) {
     }, []);
 
     // Load cart from backend
+    // useEffect(() => {
+    //     let cancelled = false;
+
+    //     const loadCart = async () => {
+    //         if (!userId) {
+    //             setCartCount(0);
+    //             return;
+    //         }
+
+    //         try {
+    //             const res = await api.get(`/cart/${userId}`);
+
+    //             if (!cancelled) {
+    //                 const items = res.data?.items || [];
+    //                 setCartCount(items.length);
+    //             }
+    //         } catch (error) {
+    //             if (!cancelled) {
+    //                 setCartCount(0);
+    //             }
+
+    //             console.error("Cart loading error:", error);
+    //         }
+    //     };
+
+    //     loadCart();
+
+    //     const handleCartUpdate = () => {
+    //         loadCart();
+    //     };
+
+    //     window.addEventListener("cartUpdated", handleCartUpdate);
+
+    //     return () => {
+    //         cancelled = true;
+    //         window.removeEventListener("cartUpdated", handleCartUpdate);
+    //     };
+    // }, [userId]);
+
+
+    // Load cart from backend
     useEffect(() => {
         let cancelled = false;
 
@@ -50,15 +91,24 @@ function Navbar({ search = "", setSearch = () => {} }) {
                 const res = await api.get(`/cart/${userId}`);
 
                 if (!cancelled) {
-                    const items = res.data?.items || [];
-                    setCartCount(items.length);
+                    const items = res.data?.cart?.items || [];
+
+                    // Count total product quantities
+                    const totalQuantity = items.reduce(
+                        (total, item) => total + (item.quantity || 0),
+                        0
+                    );
+
+                    setCartCount(totalQuantity);
                 }
             } catch (error) {
                 if (!cancelled) {
                     setCartCount(0);
                 }
 
-                console.error("Cart loading error:", error);
+                if (error.response?.status !== 404) {
+                    console.error("Cart loading error:", error);
+                }
             }
         };
 
@@ -75,6 +125,7 @@ function Navbar({ search = "", setSearch = () => {} }) {
             window.removeEventListener("cartUpdated", handleCartUpdate);
         };
     }, [userId]);
+
 
     // Close mobile menu
     const closeMenu = () => {
