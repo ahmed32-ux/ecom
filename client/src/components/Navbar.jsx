@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import api from "../api/axious";
 
-function Navbar({ search = "", setSearch = () => {} }) {
+function Navbar({ search = "", setSearch = () => { } }) {
     const [menuOpen, setMenuOpen] = useState(false);
     const [cartCount, setCartCount] = useState(0);
 
@@ -15,13 +15,15 @@ function Navbar({ search = "", setSearch = () => {} }) {
 
     // Navigation link styling
     const navLinkClass = ({ isActive }) =>
-        `transition-colors duration-200 ${
-            isActive
-                ? "font-semibold text-green-600"
-                : "text-gray-600 hover:text-green-600"
+        `transition-colors duration-200 ${isActive
+            ? "font-semibold text-green-600"
+            : "text-gray-600 hover:text-green-600"
         }`;
 
-    // Authentication state synchronization
+    // =====================================
+    // Authentication State Synchronization
+    // =====================================
+
     useEffect(() => {
         const syncAuth = () => {
             setUserId(localStorage.getItem("userId"));
@@ -36,48 +38,10 @@ function Navbar({ search = "", setSearch = () => {} }) {
         };
     }, []);
 
-    // Load cart from backend
-    // useEffect(() => {
-    //     let cancelled = false;
+    // =====================================
+    // Load Cart From Backend
+    // =====================================
 
-    //     const loadCart = async () => {
-    //         if (!userId) {
-    //             setCartCount(0);
-    //             return;
-    //         }
-
-    //         try {
-    //             const res = await api.get(`/cart/${userId}`);
-
-    //             if (!cancelled) {
-    //                 const items = res.data?.items || [];
-    //                 setCartCount(items.length);
-    //             }
-    //         } catch (error) {
-    //             if (!cancelled) {
-    //                 setCartCount(0);
-    //             }
-
-    //             console.error("Cart loading error:", error);
-    //         }
-    //     };
-
-    //     loadCart();
-
-    //     const handleCartUpdate = () => {
-    //         loadCart();
-    //     };
-
-    //     window.addEventListener("cartUpdated", handleCartUpdate);
-
-    //     return () => {
-    //         cancelled = true;
-    //         window.removeEventListener("cartUpdated", handleCartUpdate);
-    //     };
-    // }, [userId]);
-
-
-    // Load cart from backend
     useEffect(() => {
         let cancelled = false;
 
@@ -90,17 +54,23 @@ function Navbar({ search = "", setSearch = () => {} }) {
             try {
                 const res = await api.get(`/cart/${userId}`);
 
-                if (!cancelled) {
-                    const items = res.data?.cart?.items || [];
+                console.log("CART API RESPONSE:", res.data);
 
-                    // Count total product quantities
-                    const totalQuantity = items.reduce(
-                        (total, item) => total + (item.quantity || 0),
-                        0
-                    );
+                if (cancelled) return;
 
-                    setCartCount(totalQuantity);
-                }
+                const items = res.data?.cart?.items || [];
+
+                console.log("CART ITEMS:", items);
+
+                const totalQuantity = items.reduce(
+                    (total, item) => total + Number(item.quantity || 0),
+                    0
+                );
+
+                console.log("TOTAL CART COUNT:", totalQuantity);
+
+                setCartCount(totalQuantity);
+
             } catch (error) {
                 if (!cancelled) {
                     setCartCount(0);
@@ -112,8 +82,10 @@ function Navbar({ search = "", setSearch = () => {} }) {
             }
         };
 
+        // Initial cart loading
         loadCart();
 
+        // Listen for cart updates
         const handleCartUpdate = () => {
             loadCart();
         };
@@ -122,17 +94,25 @@ function Navbar({ search = "", setSearch = () => {} }) {
 
         return () => {
             cancelled = true;
-            window.removeEventListener("cartUpdated", handleCartUpdate);
+            window.removeEventListener(
+                "cartUpdated",
+                handleCartUpdate
+            );
         };
     }, [userId]);
 
+    // =====================================
+    // Close Mobile Menu
+    // =====================================
 
-    // Close mobile menu
     const closeMenu = () => {
         setMenuOpen(false);
     };
 
-    // Logout function
+    // =====================================
+    // Logout Function
+    // =====================================
+
     const logOut = () => {
         localStorage.removeItem("token");
         localStorage.removeItem("userId");
@@ -147,7 +127,10 @@ function Navbar({ search = "", setSearch = () => {} }) {
         navigate("/login");
     };
 
-    // Navigation links
+    // =====================================
+    // Navigation Links
+    // =====================================
+
     const navLinks = [
         { name: "Home", path: "/" },
         { name: "Categories", path: "/categories" },
@@ -157,6 +140,7 @@ function Navbar({ search = "", setSearch = () => {} }) {
 
     return (
         <nav className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur-md">
+
             <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
 
                 {/* Logo */}
@@ -215,7 +199,9 @@ function Navbar({ search = "", setSearch = () => {} }) {
                             />
                         </svg>
 
-                        <span className="hidden sm:inline">Cart</span>
+                        <span className="hidden sm:inline">
+                            Cart
+                        </span>
 
                         {cartCount > 0 && (
                             <span className="rounded-full bg-green-600 px-2 py-0.5 text-xs text-white">

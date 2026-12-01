@@ -22,5 +22,6 @@ const productSchema = new mongoose.Schema({
         type: Number
     }
 }, {timestamps: true});
+const Product = mongoose.model("Product", productSchema);
 
-module.exports = mongoose.model ('product', productSchema);
+module.exports = Product;

@@ -1,5 +1,5 @@
-
 const Cart = require("../models/Cart");
+const Product = require("../models/Product");
 
 // Add item to cart
 const addToCart = async (req, res) => {
@@ -151,15 +151,54 @@ const updateCart = async (req, res) => {
 //     }
 // };
 
+// const getCart = async (req, res) => {
+//     try {
+//         console.log("GET CART ROUTE HIT:", req.params.userId);
+
+//         const { userId } = req.params;
+
+//         let cart = await Cart.findOne({ userId })
+//             .populate("items.productId");
+
+
+//         if (!cart) {
+//             return res.status(200).json({
+//                 message: "Cart is empty",
+//                 cart: {
+//                     userId,
+//                     items: []
+//                 }
+//             });
+//         }
+
+//         res.status(200).json({
+//             message: "Cart fetched successfully",
+//             cart
+//         });
+
+//     } catch (error) {
+//     console.log("GET CART ERROR:", error);
+//     console.log("ERROR MESSAGE:", error.message);
+//     console.log("ERROR STACK:", error.stack);
+
+//     res.status(500).json({
+//         message: "Server Error",
+//         error: error.message
+//     });
+// }
+// };
+
+
 const getCart = async (req, res) => {
     try {
-        console.log("GET CART ROUTE HIT:", req.params.userId);
-
         const { userId } = req.params;
 
-        let cart = await Cart.findOne({ userId })
-            .populate("items.productId");
+        console.log("GET CART USER ID:", userId);
 
+        // Step 1: Find cart without populate
+        const cart = await Cart.findOne({ userId });
+
+        console.log("CART FOUND:", cart);
 
         if (!cart) {
             return res.status(200).json({
@@ -171,20 +210,26 @@ const getCart = async (req, res) => {
             });
         }
 
-        res.status(200).json({
+        // Step 2: Populate products
+        await cart.populate("items.productId");
+
+        console.log("POPULATED CART:", cart);
+
+        return res.status(200).json({
             message: "Cart fetched successfully",
             cart
         });
 
     } catch (error) {
-        console.log("Get Cart Error:", error);
+        console.log("GET CART ERROR:", error);
 
-        res.status(500).json({
-            message: "Server Error",
+        return res.status(500).json({
+            message: "Unable to fetch cart",
             error: error.message
         });
     }
 };
+
 
 
 module.exports = {

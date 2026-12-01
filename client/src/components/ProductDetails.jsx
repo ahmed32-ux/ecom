@@ -1,17 +1,21 @@
 
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/home/Footer";
 import api from "../api/axious";
 
 function ProductDetails() {
     const { id } = useParams();
+    const navigate = useNavigate();
 
     const [product, setProduct] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [addingToCart, setAddingToCart] = useState(false);
     const [error, setError] = useState("");
+    const [cartMessage, setCartMessage] = useState("");
 
+    // Fetch Product Details
     useEffect(() => {
         const fetchProduct = async () => {
             try {
@@ -40,6 +44,53 @@ function ProductDetails() {
 
         fetchProduct();
     }, [id]);
+
+    // Add Product To Cart
+    const handleAddToCart = async () => {
+        const userId = localStorage.getItem("userId");
+
+        if (!userId) {
+            navigate("/login");
+            return;
+        }
+
+        if (!product?._id) {
+            setCartMessage("Product ID is missing.");
+            return;
+        }
+
+        try {
+            setAddingToCart(true);
+            setCartMessage("");
+
+            const response = await api.post("/cart/add", {
+                userId,
+                productId: product._id,
+            });
+
+            console.log("ADD TO CART SUCCESS:", response.data);
+
+            setCartMessage(
+                response.data?.message ||
+                "Product added to cart successfully."
+            );
+
+            // Update Navbar Cart Count
+            window.dispatchEvent(new Event("cartUpdated"));
+
+            console.log("CART UPDATE EVENT DISPATCHED");
+
+        } catch (err) {
+            console.error("Add To Cart Error:", err);
+
+            setCartMessage(
+                err.response?.data?.message ||
+                "Unable to add product to cart."
+            );
+        } finally {
+            setAddingToCart(false);
+        }
+    };
 
     return (
         <>
@@ -124,17 +175,31 @@ function ProductDetails() {
                                     </p>
                                 </div>
 
+                                {/* Cart Message */}
+                                {cartMessage && (
+                                    <p className="mt-5 rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-700">
+                                        {cartMessage}
+                                    </p>
+                                )}
+
                                 {/* Add to Cart */}
                                 <button
                                     type="button"
-                                    className="mt-8 w-full rounded-xl bg-green-600 py-4 font-semibold text-white transition hover:bg-green-700"
+                                    onClick={handleAddToCart}
+                                    disabled={addingToCart}
+                                    className="mt-8 w-full rounded-xl bg-green-600 py-4 font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
                                 >
-                                    Add to Cart
+                                    {addingToCart
+                                        ? "Adding to Cart..."
+                                        : "Add to Cart"}
                                 </button>
 
+                                {/* Buy Now */}
                                 <button
                                     type="button"
-                                    className="mt-3 w-full rounded-xl border border-gray-200 py-4 font-semibold text-gray-700 transition hover:bg-gray-50"
+                                    onClick={handleAddToCart}
+                                    disabled={addingToCart}
+                                    className="mt-3 w-full rounded-xl border border-gray-200 py-4 font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-60"
                                 >
                                     Buy Now
                                 </button>
