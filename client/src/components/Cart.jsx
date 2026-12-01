@@ -1,45 +1,173 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/home/Footer";
+import api from "../api/axious";
 
 function Cart() {
     const navigate = useNavigate();
 
-    // Temporary UI state. Connect with cart API later.
     const [cartItems, setCartItems] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [updatingId, setUpdatingId] = useState(null);
+
+    const userId = localStorage.getItem("userId");
 
     const formatPrice = (price) =>
-        new Intl.NumberFormat("en-PK").format(price);
+        new Intl.NumberFormat("en-PK").format(Number(price) || 0);
 
+    // Fetch cart from backend
+    const fetchCart = async () => {
+        if (!userId) {
+            setCartItems([]);
+            setLoading(false);
+            return;
+        }
+
+        try {
+            setLoading(true);
+            setError("");
+
+            const res = await api.get(`/cart/${userId}`);
+
+            const items = res.data?.cart?.items || [];
+
+            // Convert populated backend items into frontend format
+            const formattedItems = items
+                .filter((item) => item.productId)
+                .map((item) => ({
+                    _id: item.productId._id,
+                    name: item.productId.name,
+                    price: Number(item.productId.price) || 0,
+                    image: item.productId.image,
+                    category: item.productId.category,
+                    quantity: item.quantity,
+                }));
+
+            setCartItems(formattedItems);
+
+        } catch (err) {
+            if (err.response?.status === 404) {
+                setCartItems([]);
+            } else {
+                setError(
+                    err.response?.data?.message ||
+                    "Unable to load your cart. Please try again."
+                );
+            }
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Initial cart loading
+    useEffect(() => {
+        if (!userId) {
+            setLoading(false);
+            setCartItems([]);
+            return;
+        }
+
+        fetchCart();
+    }, [userId]);
+
+    // Calculate subtotal
     const subtotal = cartItems.reduce(
         (total, item) =>
-            total + Number(item.price) * Number(item.quantity),
+            total + item.price * item.quantity,
         0
     );
 
-    const updateQuantity = (id, change) => {
-        setCartItems((prev) =>
-            prev
-                .map((item) =>
-                    item._id === id
-                        ? {
-                            ...item,
-                            quantity: Math.max(
-                                1,
-                                item.quantity + change
-                            ),
-                        }
-                        : item
-                )
+    // Update product quantity in backend
+    const updateQuantity = async (productId, change) => {
+        const item = cartItems.find(
+            (product) => product._id === productId
         );
+
+        if (!item) return;
+
+        const newQuantity = item.quantity + change;
+
+        if (newQuantity < 1) return;
+
+        try {
+            setUpdatingId(productId);
+
+            await api.put("/cart/update", {
+                userId,
+                productId,
+                quantity: newQuantity,
+            });
+
+            setCartItems((prev) =>
+                prev.map((product) =>
+                    product._id === productId
+                        ? { ...product, quantity: newQuantity }
+                        : product
+                )
+            );
+
+            window.dispatchEvent(new Event("cartUpdated"));
+
+        } catch (err) {
+            alert(
+                err.response?.data?.message ||
+                "Unable to update quantity."
+            );
+        } finally {
+            setUpdatingId(null);
+        }
     };
 
-    const removeItem = (id) => {
-        setCartItems((prev) =>
-            prev.filter((item) => item._id !== id)
-        );
+    // Remove product from backend
+    const removeItem = async (productId) => {
+        try {
+            setUpdatingId(productId);
+
+            await api.delete("/cart/remove", {
+                data: {
+                    userId,
+                    productId,
+                },
+            });
+
+            setCartItems((prev) =>
+                prev.filter((item) => item._id !== productId)
+            );
+
+            window.dispatchEvent(new Event("cartUpdated"));
+
+        } catch (err) {
+            alert(
+                err.response?.data?.message ||
+                "Unable to remove product."
+            );
+        } finally {
+            setUpdatingId(null);
+        }
     };
+
+    // Loading state
+    if (loading) {
+        return (
+            <>
+                <Navbar />
+
+                <main className="flex min-h-[60vh] items-center justify-center bg-gray-50">
+                    <div className="text-center">
+                        <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-green-100 border-t-green-600" />
+                        <p className="mt-4 text-sm text-gray-500">
+                            Loading your cart...
+                        </p>
+                    </div>
+                </main>
+
+                <Footer />
+            </>
+        );
+    }
 
     return (
         <>
@@ -49,7 +177,6 @@ function Cart() {
                 <section className="mx-auto max-w-7xl px-5 py-10 sm:px-6 lg:px-8">
 
                     {/* Header */}
-
                     <div className="mb-10">
                         <p className="text-sm font-semibold text-green-600">
                             Shopping Cart
@@ -64,7 +191,39 @@ function Cart() {
                         </p>
                     </div>
 
-                    {cartItems.length === 0 ? (
+                    {/* Error */}
+                    {error && (
+                        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+                            {error}
+
+                            <button
+                                onClick={fetchCart}
+                                className="ml-2 font-semibold underline"
+                            >
+                                Try again
+                            </button>
+                        </div>
+                    )}
+
+                    {!userId ? (
+                        /* Login Required */
+                        <div className="rounded-3xl border border-gray-100 bg-white px-6 py-20 text-center shadow-sm">
+                            <h2 className="text-2xl font-bold text-gray-900">
+                                Login Required
+                            </h2>
+
+                            <p className="mt-3 text-gray-500">
+                                Please login to view your shopping cart.
+                            </p>
+
+                            <button
+                                onClick={() => navigate("/login")}
+                                className="mt-8 rounded-xl bg-green-600 px-8 py-3.5 text-sm font-semibold text-white transition hover:bg-green-700"
+                            >
+                                Login Now
+                            </button>
+                        </div>
+                    ) : cartItems.length === 0 ? (
                         /* Empty Cart */
                         <div className="rounded-3xl border border-gray-100 bg-white px-6 py-20 text-center shadow-sm">
 
@@ -114,11 +273,12 @@ function Cart() {
                                         Cart Items
                                     </h2>
 
-                                    {cartCount > 0 && (
-                                        <span className="text-sm text-gray-500">
-                                            {cartCount}
-                                        </span>
-                                    )};
+                                    <span className="text-sm text-gray-500">
+                                        {cartItems.reduce(
+                                            (total, item) => total + item.quantity,
+                                            0
+                                        )} items
+                                    </span>
                                 </div>
 
                                 {cartItems.map((item) => (
@@ -158,20 +318,26 @@ function Cart() {
 
                                                 <button
                                                     onClick={() => removeItem(item._id)}
-                                                    className="h-fit text-sm font-medium text-red-500 transition hover:text-red-700"
+                                                    disabled={updatingId === item._id}
+                                                    className="h-fit text-sm font-medium text-red-500 transition hover:text-red-700 disabled:opacity-50"
                                                 >
                                                     Remove
                                                 </button>
                                             </div>
 
                                             <div className="flex items-center justify-between">
+
                                                 {/* Quantity */}
                                                 <div className="flex items-center overflow-hidden rounded-lg border border-gray-200">
                                                     <button
                                                         onClick={() =>
                                                             updateQuantity(item._id, -1)
                                                         }
-                                                        className="px-4 py-2 text-gray-600 hover:bg-gray-100"
+                                                        disabled={
+                                                            item.quantity <= 1 ||
+                                                            updatingId === item._id
+                                                        }
+                                                        className="px-4 py-2 text-gray-600 hover:bg-gray-100 disabled:opacity-40"
                                                     >
                                                         -
                                                     </button>
@@ -184,7 +350,8 @@ function Cart() {
                                                         onClick={() =>
                                                             updateQuantity(item._id, 1)
                                                         }
-                                                        className="px-4 py-2 text-gray-600 hover:bg-gray-100"
+                                                        disabled={updatingId === item._id}
+                                                        className="px-4 py-2 text-gray-600 hover:bg-gray-100 disabled:opacity-40"
                                                     >
                                                         +
                                                     </button>
@@ -205,7 +372,7 @@ function Cart() {
                                     onClick={() => navigate("/products")}
                                     className="text-sm font-semibold text-green-600 transition hover:text-green-700"
                                 >
-                                    ← Continue Shopping
+                                    Continue Shopping
                                 </button>
                             </div>
 

@@ -18,6 +18,15 @@ router.delete("/remove", removeFromCart);
 router.put("/update", updateCart);
 
 // Get cart by user ID
+// Test Cart Router
+router.get("/test", (req, res) => {
+    res.json({
+        success: true,
+        message: "Cart router is working"
+    });
+});
+
+// Get cart by User ID
 router.get("/:userId", getCart);
 
 module.exports = router;

@@ -19,7 +19,7 @@ app.use(express.json());
 app.use("/api/auth", authRoute);
 app.use("/api/product", productRoute);
 app.use("/api/categories", categoryRoute);
-app.use("api/cart", cartRoute);
+app.use("/api/cart", cartRoute);
 
 // DOT ENV
 const PORT = process.env.PORT || 5000;
@@ -33,6 +33,12 @@ mongoose.connect(DB_URL)
 // Home Route
 app.get("/", (req, res) => {
     res.send("Ecom Server is running");
+});
+app.get("/api/cart-test", (req, res) => {
+    res.json({
+        success: true,
+        message: "Cart route is working"
+    });
 });
 
 // Start Server
