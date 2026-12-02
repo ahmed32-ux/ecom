@@ -22,6 +22,7 @@ import Products from "./components/Products";
 import Cart from "./components/Cart";
 import ProductDetails from "./components/ProductDetails";
 import Profile from "./components/Profile";
+import Checkout from "./components/Checkout";
 
 function App() {
     return (
@@ -34,6 +35,7 @@ function App() {
             <Route path="/cart" element={<Cart />} />
             <Route path="/product/:id" element={<ProductDetails />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/checkout" element={<Checkout />} />
 
             {/* Authentication */}
             <Route path="/signup" element={<Signup />} />
