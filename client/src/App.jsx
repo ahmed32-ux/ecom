@@ -13,6 +13,7 @@ import CategoryList from "./Admin/CategoryList";
 
 import AdminLayout from "./Admin/AdminLayout";
 import AdminDashboard from "./Admin/AdminDashboard";
+import OrderList from "./Admin/OrderList";
 
 import Home from "./components/Home";
 import About from "./components/About";
@@ -38,16 +39,21 @@ function App() {
             <Route path="/signup" element={<Signup />} />
             <Route path="/login" element={<Login />} />
 
-            {/* Admin Panel with Shared Sidebar */}
+            {/* Admin Panel */}
             <Route path="/admin" element={<AdminLayout />}>
                 <Route index element={<AdminDashboard />} />
 
+                {/* Products */}
                 <Route path="products/all" element={<ProductList />} />
                 <Route path="products/add" element={<AddProduct />} />
                 <Route path="products/edit/:id" element={<EditProduct />} />
 
+                {/* Categories */}
                 <Route path="categories/add" element={<AddCategory />} />
                 <Route path="categories/all" element={<CategoryList />} />
+
+                {/* Orders */}
+                <Route path="orders/all" element={<OrderList />} />
             </Route>
         </Routes>
     );
