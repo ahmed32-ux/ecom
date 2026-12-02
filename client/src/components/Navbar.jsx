@@ -1,32 +1,33 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import api from "../api/axious";
 
-function Navbar({ search = "", setSearch = () => { } }) {
+function Navbar({ search = "", setSearch = () => {} }) {
     const [menuOpen, setMenuOpen] = useState(false);
     const [cartCount, setCartCount] = useState(0);
+    const [profileOpen, setProfileOpen] = useState(false);
 
     const [userId, setUserId] = useState(
         () => localStorage.getItem("userId")
     );
 
+    const profileRef = useRef(null);
     const navigate = useNavigate();
 
     // Navigation link styling
     const navLinkClass = ({ isActive }) =>
-        `transition-colors duration-200 ${isActive
-            ? "font-semibold text-green-600"
-            : "text-gray-600 hover:text-green-600"
+        `transition-colors duration-200 ${
+            isActive
+                ? "font-semibold text-green-600"
+                : "text-gray-600 hover:text-green-600"
         }`;
 
-    // =====================================
     // Authentication State Synchronization
-    // =====================================
-
     useEffect(() => {
         const syncAuth = () => {
             setUserId(localStorage.getItem("userId"));
+            setProfileOpen(false);
         };
 
         window.addEventListener("authChange", syncAuth);
@@ -38,10 +39,28 @@ function Navbar({ search = "", setSearch = () => { } }) {
         };
     }, []);
 
-    // =====================================
-    // Load Cart From Backend
-    // =====================================
+    // Close Profile Dropdown When Clicking Outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (
+                profileRef.current &&
+                !profileRef.current.contains(event.target)
+            ) {
+                setProfileOpen(false);
+            }
+        };
 
+        document.addEventListener("mousedown", handleClickOutside);
+
+        return () => {
+            document.removeEventListener(
+                "mousedown",
+                handleClickOutside
+            );
+        };
+    }, []);
+
+    // Load Cart From Backend
     useEffect(() => {
         let cancelled = false;
 
@@ -54,23 +73,17 @@ function Navbar({ search = "", setSearch = () => { } }) {
             try {
                 const res = await api.get(`/cart/${userId}`);
 
-                console.log("CART API RESPONSE:", res.data);
-
                 if (cancelled) return;
 
                 const items = res.data?.cart?.items || [];
 
-                console.log("CART ITEMS:", items);
-
                 const totalQuantity = items.reduce(
-                    (total, item) => total + Number(item.quantity || 0),
+                    (total, item) =>
+                        total + Number(item.quantity || 0),
                     0
                 );
 
-                console.log("TOTAL CART COUNT:", totalQuantity);
-
                 setCartCount(totalQuantity);
-
             } catch (error) {
                 if (!cancelled) {
                     setCartCount(0);
@@ -82,10 +95,8 @@ function Navbar({ search = "", setSearch = () => { } }) {
             }
         };
 
-        // Initial cart loading
         loadCart();
 
-        // Listen for cart updates
         const handleCartUpdate = () => {
             loadCart();
         };
@@ -101,18 +112,13 @@ function Navbar({ search = "", setSearch = () => { } }) {
         };
     }, [userId]);
 
-    // =====================================
     // Close Mobile Menu
-    // =====================================
-
     const closeMenu = () => {
         setMenuOpen(false);
+        setProfileOpen(false);
     };
 
-    // =====================================
     // Logout Function
-    // =====================================
-
     const logOut = () => {
         localStorage.removeItem("token");
         localStorage.removeItem("userId");
@@ -120,23 +126,55 @@ function Navbar({ search = "", setSearch = () => { } }) {
 
         setUserId(null);
         setCartCount(0);
-        closeMenu();
+        setProfileOpen(false);
+        setMenuOpen(false);
 
         window.dispatchEvent(new Event("authChange"));
 
         navigate("/login");
     };
 
-    // =====================================
     // Navigation Links
-    // =====================================
-
     const navLinks = [
         { name: "Home", path: "/" },
         { name: "Categories", path: "/categories" },
         { name: "Products", path: "/products" },
         { name: "About", path: "/about" },
     ];
+
+    // Profile Icon
+    const ProfileIcon = ({ className = "h-5 w-5" }) => (
+        <svg
+            className={className}
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+        >
+            <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.7"
+                d="M20 21a8 8 0 0 0-16 0M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"
+            />
+        </svg>
+    );
+
+    // Logout Icon
+    const LogoutIcon = () => (
+        <svg
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+        >
+            <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.7"
+                d="M9 17l5-5-5-5m5 5H3m9-9h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"
+            />
+        </svg>
+    );
 
     return (
         <nav className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur-md">
@@ -199,9 +237,7 @@ function Navbar({ search = "", setSearch = () => { } }) {
                             />
                         </svg>
 
-                        <span className="hidden sm:inline">
-                            Cart
-                        </span>
+                        <span className="hidden sm:inline">Cart</span>
 
                         {cartCount > 0 && (
                             <span className="rounded-full bg-green-600 px-2 py-0.5 text-xs text-white">
@@ -212,13 +248,73 @@ function Navbar({ search = "", setSearch = () => { } }) {
 
                     {/* Desktop Authentication */}
                     {userId ? (
-                        <button
-                            type="button"
-                            onClick={logOut}
-                            className="hidden rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 sm:block"
+                        <div
+                            className="relative hidden sm:block"
+                            ref={profileRef}
                         >
-                            Logout
-                        </button>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setProfileOpen((prev) => !prev)
+                                }
+                                className="flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-semibold text-gray-700 transition hover:border-green-200 hover:bg-green-50 hover:text-green-700"
+                                aria-expanded={profileOpen}
+                                aria-label="Open account menu"
+                            >
+                                <ProfileIcon />
+
+                                <span>My Account</span>
+
+                                <svg
+                                    className={`h-4 w-4 transition-transform duration-200 ${
+                                        profileOpen ? "rotate-180" : ""
+                                    }`}
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth="2"
+                                        d="m6 9 6 6 6-6"
+                                    />
+                                </svg>
+                            </button>
+
+                            {/* Profile Dropdown */}
+                            {profileOpen && (
+                                <div className="absolute right-0 top-full mt-3 w-56 overflow-hidden rounded-xl border border-gray-100 bg-white py-2 shadow-xl">
+
+                                    <div className="border-b border-gray-100 px-4 py-3">
+                                        <p className="text-sm font-semibold text-gray-900">
+                                            My Account
+                                        </p>
+                                        <p className="mt-1 text-xs text-gray-500">
+                                            Manage your account
+                                        </p>
+                                    </div>
+
+                                    <Link
+                                        to="/profile"
+                                        onClick={() => setProfileOpen(false)}
+                                        className="flex items-center gap-3 px-4 py-3 text-sm text-gray-700 transition hover:bg-green-50 hover:text-green-700"
+                                    >
+                                        <ProfileIcon />
+                                        My Profile
+                                    </Link>
+
+                                    <button
+                                        type="button"
+                                        onClick={logOut}
+                                        className="flex w-full items-center gap-3 border-t border-gray-100 px-4 py-3 text-left text-sm text-red-600 transition hover:bg-red-50"
+                                    >
+                                        <LogoutIcon />
+                                        Logout
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                     ) : (
                         <Link
                             to="/login"
@@ -298,13 +394,26 @@ function Navbar({ search = "", setSearch = () => { } }) {
 
                         {/* Mobile Authentication */}
                         {userId ? (
-                            <button
-                                type="button"
-                                onClick={logOut}
-                                className="w-full rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-700"
-                            >
-                                Logout
-                            </button>
+                            <div className="flex flex-col gap-2 border-t border-gray-100 pt-4">
+
+                                <Link
+                                    to="/profile"
+                                    onClick={closeMenu}
+                                    className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-gray-700 transition hover:bg-green-50 hover:text-green-700"
+                                >
+                                    <ProfileIcon />
+                                    My Profile
+                                </Link>
+
+                                <button
+                                    type="button"
+                                    onClick={logOut}
+                                    className="flex w-full items-center gap-3 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100"
+                                >
+                                    <LogoutIcon />
+                                    Logout
+                                </button>
+                            </div>
                         ) : (
                             <Link
                                 to="/login"

@@ -17,6 +17,7 @@ import Categories from './components/Categories'
 import Products from './components/Products'
 import Cart from './components/Cart'
 import ProductDetails from './components/ProductDetails'
+import Profile from './components/Profile'
 
 function App() {
   return (
@@ -29,6 +30,7 @@ function App() {
       <Route path="/products" element={<Products />} />
       <Route path="/cart" element={<Cart />} />
       <Route path="/product/:id" element={<ProductDetails />} />
+      <Route path="/profile" element={<Profile />} />
 
       {/* Authentication */}
       <Route path="/signup" element={<Signup />} />
