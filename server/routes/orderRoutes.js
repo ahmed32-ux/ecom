@@ -3,23 +3,6 @@ const express = require("express");
 const router = express.Router();
 
 const authMiddleware = require("../middleware/authMiddleware");
-
-const {
-    placeOrder,
-    getMyOrders,
-    getOrderById
-} = require("../controllers/orderController");
-
-router.post("/place-order", authMiddleware, placeOrder);
-
-router.get("/my-orders", authMiddleware, getMyOrders);
-
-router.get("/:id", authMiddleware, getOrderById);
-
-
-
-
-const authMiddleware = require("../middleware/authMiddleware");
 const adminMiddleware = require("../middleware/adminMiddleware");
 
 const {
@@ -35,6 +18,8 @@ router.post("/place-order", authMiddleware, placeOrder);
 
 router.get("/my-orders", authMiddleware, getMyOrders);
 
+router.get("/:id", authMiddleware, getOrderById);
+
 // Admin Routes
 router.get(
     "/admin/all",
@@ -49,11 +34,5 @@ router.patch(
     adminMiddleware,
     updateOrderStatus
 );
-
-// Customer: Get Single Order
-router.get("/:id", authMiddleware, getOrderById);
-
-module.exports = router;
-
 
 module.exports = router;
