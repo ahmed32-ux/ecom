@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";import { useNavigate, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/home/Footer";
 import api from "../api/axious";
@@ -10,6 +9,11 @@ function Products() {
     const [error, setError] = useState("");
     const [search, setSearch] = useState("");
     const [sort, setSort] = useState("default");
+
+    const [addingProductId, setAddingProductId] = useState(null);
+    const [addedProductId, setAddedProductId] = useState(null);
+    const [cartMessage, setCartMessage] = useState("");
+    const [cartMessageType, setCartMessageType] = useState("");
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -122,20 +126,79 @@ function Products() {
     };
 
     // Format prices
-    const formatPrice = (price) =>
-        new Intl.NumberFormat("en-PK").format(price);
+    const formatPrice = (price) => {
+        const numericPrice = Number(price);
+
+        if (!Number.isFinite(numericPrice)) {
+            return "N/A";
+        }
+
+        return new Intl.NumberFormat("en-PK").format(numericPrice);
+    };
+
+    // Add product to cart
+    const handleAddToCart = async (productId) => {
+        const userId = localStorage.getItem("userId");
+
+        // Check login
+        if (!userId) {
+            navigate("/login");
+            return;
+        }
+
+        try {
+            setAddingProductId(productId);
+            setAddedProductId(null);
+            setCartMessage("");
+            setCartMessageType("");
+
+            const response = await api.post("/cart/add", {
+                userId,
+                productId,
+            });
+
+            setAddedProductId(productId);
+            setCartMessage(
+                response.data?.message ||
+                "Product added to your cart successfully."
+            );
+            setCartMessageType("success");
+
+            // Update Navbar cart count
+            window.dispatchEvent(new Event("cartUpdated"));
+
+        } catch (err) {
+            console.error(
+                "Add To Cart Error:",
+                err.response?.data || err.message
+            );
+
+            setCartMessage(
+                err.response?.data?.message ||
+                "Unable to add product to cart. Please try again."
+            );
+            setCartMessageType("error");
+        } finally {
+            setAddingProductId(null);
+        }
+    };
+
+    // View product details
+    const handleViewProduct = (productId) => {
+        navigate(`/product/${productId}`);
+    };
 
     return (
         <>
             <Navbar />
 
-            <main className="min-h-screen ">
+            <main className="min-h-screen">
 
                 {/* Hero Section */}
-                <section className="border-b border-gray-100 mt-5 gap-4">
-                    <div className="mx-auto max-w-7xl px-5 py-14 sm:px-6 md:py-16 lg:px-8 bg-green-50 rounded-xl">
+                <section className="mt-5 border-b border-gray-100">
+                    <div className="mx-auto max-w-7xl rounded-xl bg-green-50 px-5 py-14 sm:px-6 md:py-16 lg:px-8">
 
-                        <div className="max-w-2xl px-5 border border-white rounded-lg py-5">
+                        <div className="max-w-2xl rounded-lg border border-white px-5 py-5">
                             <p className="text-sm font-semibold tracking-wide text-green-600">
                                 Explore MyStore
                             </p>
@@ -171,14 +234,14 @@ function Products() {
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Search products..."
-                                className="w-full rounded-xl border border-gray-200 bg-gray-50 py-4 pl-12 pr-4 outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                                className="w-full rounded-xl border border-gray-200 bg-white py-4 pl-12 pr-4 outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100"
                             />
                         </div>
                     </div>
                 </section>
 
                 {/* Products Section */}
-                <section className="mx-auto max-w-7xl px-5 py-12 mt-4 sm:px-6 lg:px-8">
+                <section className="mx-auto mt-4 max-w-7xl px-5 py-12 sm:px-6 lg:px-8">
 
                     {/* Section Header */}
                     <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -201,6 +264,20 @@ function Products() {
                             </p>
                         )}
                     </div>
+
+                    {/* Cart Feedback */}
+                    {cartMessage && (
+                        <div
+                            role="status"
+                            className={`mb-6 rounded-xl border px-4 py-3 text-sm ${
+                                cartMessageType === "success"
+                                    ? "border-green-200 bg-green-50 text-green-700"
+                                    : "border-red-200 bg-red-50 text-red-700"
+                            }`}
+                        >
+                            {cartMessage}
+                        </div>
+                    )}
 
                     {/* Filters */}
                     <div className="mb-8 flex flex-col gap-4 sm:flex-row">
@@ -302,73 +379,88 @@ function Products() {
                             {filteredProducts.length > 0 ? (
                                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 
-                                    {filteredProducts.map((product) => (
-                                        <div
-                                            key={product._id}
-                                            className="group overflow-hidden rounded-2xl border border-gray-100 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-green-200 hover:shadow-lg"
-                                        >
-                                            {/* Product Image */}
-                                            <div className="h-56 overflow-hidden bg-gray-50">
-                                                <img
-                                                    src={
-                                                        product.image ||
-                                                        "https://placehold.co/400x400?text=Product"
-                                                    }
-                                                    alt={
-                                                        product.name ||
-                                                        "Product"
-                                                    }
-                                                    loading="lazy"
-                                                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                                                />
-                                            </div>
+                                    {filteredProducts.map((product) => {
+                                        const isAdding =
+                                            addingProductId === product._id;
 
-                                            {/* Product Details */}
-                                            <div className="p-5">
-                                                <span className="inline-block rounded-lg bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
-                                                    {product.category ||
-                                                        "Uncategorized"}
-                                                </span>
+                                        const isAdded =
+                                            addedProductId === product._id;
 
-                                                <h3 className="mt-3 line-clamp-1 text-lg font-semibold text-gray-900">
-                                                    {product.name ||
-                                                        "Unnamed Product"}
-                                                </h3>
-
-                                                <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-gray-500">
-                                                    {product.description ||
-                                                        "No description available."}
-                                                </p>
-
-                                                {/* Price */}
-                                                <div className="mt-5 flex items-center justify-between gap-3">
-                                                    <span className="text-xl font-bold text-green-600">
-                                                        Rs. {product.price ?? "N/A"}
-                                                    </span>
-
-                                                    <button
-                                                        type="button"
-                                                        className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 transition-all duration-300 hover:border-green-600 hover:bg-green-600 hover:text-white"
-                                                    >
-                                                        Add to Cart
-                                                    </button>
+                                        return (
+                                            <div
+                                                key={product._id}
+                                                className="group overflow-hidden rounded-2xl border border-gray-100 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-green-200 hover:shadow-lg"
+                                            >
+                                                {/* Product Image */}
+                                                <div className="h-56 overflow-hidden bg-gray-50">
+                                                    <img
+                                                        src={
+                                                            product.image ||
+                                                            "https://placehold.co/400x400?text=Product"
+                                                        }
+                                                        alt={
+                                                            product.name ||
+                                                            "Product"
+                                                        }
+                                                        loading="lazy"
+                                                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                                    />
                                                 </div>
 
-                                                {/* View Product */}
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        navigate(
-                                                            `/product/${product._id}`
-                                                        )
-                                                    }
-                                                    className="mt-5 w-full rounded-xl bg-green-600 py-3 text-sm font-semibold text-white transition hover:bg-green-700"
-                                                >
-                                                    View Product
-                                                </button>
+                                                {/* Product Details */}
+                                                <div className="p-5">
+                                                    <span className="inline-block rounded-lg bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
+                                                        {product.category ||
+                                                            "Uncategorized"}
+                                                    </span>
+
+                                                    <h3 className="mt-3 line-clamp-1 text-lg font-semibold text-gray-900">
+                                                        {product.name ||
+                                                            "Unnamed Product"}
+                                                    </h3>
+
+                                                    <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-gray-500">
+                                                        {product.description ||
+                                                            "No description available."}
+                                                    </p>
+
+                                                    {/* Price */}
+                                                    <div className="mt-5 flex items-center justify-between gap-3">
+                                                        <span className="text-xl font-bold text-green-600">
+                                                            Rs.{" "}
+                                                            {formatPrice(product.price)}
+                                                        </span>
+
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                handleAddToCart(product._id)
+                                                            }
+                                                            disabled={isAdding}
+                                                            className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 transition-all duration-300 hover:border-green-600 hover:bg-green-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                                                        >
+                                                            {isAdding
+                                                                ? "Adding..."
+                                                                : isAdded
+                                                                    ? "Added"
+                                                                    : "Add to Cart"}
+                                                        </button>
+                                                    </div>
+
+                                                    {/* View Product */}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleViewProduct(product._id)
+                                                        }
+                                                        className="mt-5 w-full rounded-xl bg-green-600 py-3 text-sm font-semibold text-white transition hover:bg-green-700"
+                                                    >
+                                                        View Product
+                                                    </button>
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             ) : (
                                 /* Empty State */

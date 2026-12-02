@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../../api/axious";
 
 function ProductGrid({ activeCategory = "All", search = "" }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [addingProductId, setAddingProductId] = useState(null);
+  const [addedProductId, setAddedProductId] = useState(null);
+  const [cartMessage, setCartMessage] = useState("");
 
-  // Fetch products
+  const navigate = useNavigate();
+
+  // Fetch products from backend
   const fetchProducts = useCallback(async () => {
     try {
       setLoading(true);
@@ -24,7 +30,10 @@ function ProductGrid({ activeCategory = "All", search = "" }) {
 
       setProducts(productList);
     } catch (err) {
-      console.error("Fetch Products Error:", err.response?.data || err.message);
+      console.error(
+        "Fetch Products Error:",
+        err.response?.data || err.message
+      );
 
       setError(
         err.response?.data?.message ||
@@ -36,10 +45,57 @@ function ProductGrid({ activeCategory = "All", search = "" }) {
     }
   }, []);
 
-  // Load products on mount
   useEffect(() => {
     fetchProducts();
   }, [fetchProducts]);
+
+  // Add product to cart
+  const handleAddToCart = async (productId) => {
+    try {
+      setCartMessage("");
+      setAddedProductId(null);
+
+      const userId = localStorage.getItem("userId");
+
+      // Check login
+      if (!userId) {
+        navigate("/login");
+        return;
+      }
+
+      setAddingProductId(productId);
+
+      const response = await api.post("/cart/add", {
+        userId,
+        productId,
+      });
+
+      setAddedProductId(productId);
+      setCartMessage(
+        response.data?.message || "Product added to your cart successfully."
+      );
+
+      // Refresh Navbar cart count
+      window.dispatchEvent(new Event("cartUpdated"));
+    } catch (err) {
+      console.error(
+        "Add To Cart Error:",
+        err.response?.data || err.message
+      );
+
+      setCartMessage(
+        err.response?.data?.message ||
+          "Unable to add this product to cart. Please try again."
+      );
+    } finally {
+      setAddingProductId(null);
+    }
+  };
+
+  // Navigate to Product Details
+  const handleViewProduct = (productId) => {
+    navigate(`/product/${productId}`);
+  };
 
   // Search and category filter
   const filteredProducts = useMemo(() => {
@@ -84,6 +140,20 @@ function ProductGrid({ activeCategory = "All", search = "" }) {
           shopping a little more enjoyable.
         </p>
       </div>
+
+      {/* Cart Feedback */}
+      {cartMessage && (
+        <div
+          className={`mb-6 rounded-xl border px-4 py-3 text-sm ${
+            addedProductId
+              ? "border-green-200 bg-green-50 text-green-700"
+              : "border-red-200 bg-red-50 text-red-700"
+          }`}
+          role="status"
+        >
+          {cartMessage}
+        </div>
+      )}
 
       {/* Loading Skeleton */}
       {loading && (
@@ -140,62 +210,73 @@ function ProductGrid({ activeCategory = "All", search = "" }) {
 
           {filteredProducts.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {filteredProducts.map((product) => (
-                <div
-                  key={product._id}
-                  className="group overflow-hidden rounded-2xl border border-gray-100 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-gray-200 hover:shadow-md"
-                >
-                  {/* Product Image */}
-                  <div className="relative h-56 overflow-hidden bg-gray-50">
-                    <img
-                      src={product.image || "https://placehold.co/400x400"}
-                      alt={product.name || "Product"}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  </div>
+              {filteredProducts.map((product) => {
+                const isAdding = addingProductId === product._id;
+                const isAdded = addedProductId === product._id;
 
-                  {/* Product Details */}
-                  <div className="p-5">
-                    <span className="inline-block rounded-lg bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
-                      {product.category || "Uncategorized"}
-                    </span>
-
-                    <h3 className="mt-3 line-clamp-1 text-lg font-semibold text-gray-900">
-                      {product.name || "Unnamed Product"}
-                    </h3>
-
-                    <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-gray-500">
-                      {product.description || "No description available."}
-                    </p>
-
-                    {/* Price */}
-                    <div className="mt-5 flex items-center justify-between gap-3">
-                      <span className="text-xl font-bold text-green-600">
-                        Rs. {product.price ?? "N/A"}
-                      </span>
-
-                      <button
-                        type="button"
-                        className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 transition-all duration-300 hover:border-green-600 hover:bg-green-600 hover:text-white"
-                      >
-                        Add to Cart
-                      </button>
+                return (
+                  <div
+                    key={product._id}
+                    className="group overflow-hidden rounded-2xl border border-gray-100 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-gray-200 hover:shadow-md"
+                  >
+                    {/* Product Image */}
+                    <div className="relative h-56 overflow-hidden bg-gray-50">
+                      <img
+                        src={product.image || "https://placehold.co/400x400"}
+                        alt={product.name || "Product"}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
                     </div>
 
-                    {/* View Product */}
-                    <button
-                      type="button"
-                      className="mt-4 w-full rounded-xl bg-green-600 py-3 text-sm font-semibold text-white transition-all duration-300 hover:bg-green-700"
-                    >
-                      View Product
-                    </button>
+                    {/* Product Details */}
+                    <div className="p-5">
+                      <span className="inline-block rounded-lg bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
+                        {product.category || "Uncategorized"}
+                      </span>
+
+                      <h3 className="mt-3 line-clamp-1 text-lg font-semibold text-gray-900">
+                        {product.name || "Unnamed Product"}
+                      </h3>
+
+                      <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-gray-500">
+                        {product.description || "No description available."}
+                      </p>
+
+                      {/* Price */}
+                      <div className="mt-5 flex items-center justify-between gap-3">
+                        <span className="text-xl font-bold text-green-600">
+                          Rs. {product.price ?? "N/A"}
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() => handleAddToCart(product._id)}
+                          disabled={isAdding}
+                          className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 transition-all duration-300 hover:border-green-600 hover:bg-green-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {isAdding
+                            ? "Adding..."
+                            : isAdded
+                              ? "Added"
+                              : "Add to Cart"}
+                        </button>
+                      </div>
+
+                      {/* View Product */}
+                      <button
+                        type="button"
+                        onClick={() => handleViewProduct(product._id)}
+                        className="mt-4 w-full rounded-xl bg-green-600 py-3 text-sm font-semibold text-white transition-all duration-300 hover:bg-green-700"
+                      >
+                        View Product
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
-            /* Empty State */
             <div className="rounded-2xl border border-gray-100 bg-gray-50 px-6 py-16 text-center">
               <h3 className="text-lg font-semibold text-gray-800">
                 No products found

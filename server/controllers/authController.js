@@ -3,7 +3,11 @@ const User = require("../models/User");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 
-// Sign Up User
+
+// ==========================================
+// SIGNUP USER
+// ==========================================
+
 const SignupUser = async (req, res) => {
     try {
         const { name, email, password } = req.body;
@@ -28,12 +32,22 @@ const SignupUser = async (req, res) => {
             });
         }
 
+        if (password.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 6 characters"
+            });
+        }
+
         const hashPassword = await bcrypt.hash(password, 10);
 
+        // Public signup always creates a customer.
+        // Never accept role from req.body.
         await User.create({
             name: name.trim(),
             email: normalizedEmail,
-            password: hashPassword
+            password: hashPassword,
+            role: "customer"
         });
 
         return res.status(201).json({
@@ -53,7 +67,10 @@ const SignupUser = async (req, res) => {
 };
 
 
-// Login User
+// ==========================================
+// LOGIN USER
+// ==========================================
+
 const loginUser = async (req, res) => {
     try {
         const { email, password } = req.body;
@@ -92,10 +109,17 @@ const loginUser = async (req, res) => {
             throw new Error("JWT_SECRET is missing from .env");
         }
 
+        const userRole = user.role || "customer";
+
         const token = jwt.sign(
-            { id: user._id },
+            {
+                id: user._id,
+                role: userRole
+            },
             process.env.JWT_SECRET,
-            { expiresIn: "1d" }
+            {
+                expiresIn: "1d"
+            }
         );
 
         return res.status(200).json({
@@ -105,7 +129,8 @@ const loginUser = async (req, res) => {
             user: {
                 id: user._id,
                 name: user.name,
-                email: user.email
+                email: user.email,
+                role: userRole
             }
         });
 
@@ -121,7 +146,10 @@ const loginUser = async (req, res) => {
 };
 
 
-// Get Logged-in User Profile
+// ==========================================
+// GET LOGGED-IN USER PROFILE
+// ==========================================
+
 const getProfile = async (req, res) => {
     try {
         const user = await User.findById(req.user.id)
@@ -151,7 +179,10 @@ const getProfile = async (req, res) => {
 };
 
 
-// Export Controllers
+// ==========================================
+// EXPORT CONTROLLERS
+// ==========================================
+
 module.exports = {
     SignupUser,
     loginUser,
