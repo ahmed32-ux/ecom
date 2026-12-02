@@ -6,6 +6,8 @@ const authRoute = require("../routes/authRoutes");
 const productRoute = require ("../routes/productRoutes")
 const categoryRoute = require ("../routes/categoryRoutes");
 const cartRoute = require ("../routes/cartRoutes")
+const orderRoutes = require("../routes/orderRoutes");
+
 
 
 // Create Express App
@@ -20,6 +22,8 @@ app.use("/api/auth", authRoute);
 app.use("/api/product", productRoute);
 app.use("/api/categories", categoryRoute);
 app.use("/api/cart", cartRoute);
+app.use("/api/order", orderRoutes);
+
 
 // DOT ENV
 const PORT = process.env.PORT || 5000;

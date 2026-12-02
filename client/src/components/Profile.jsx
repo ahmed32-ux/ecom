@@ -1,6 +1,8 @@
 
 import { useEffect, useState } from "react";
 import api from "../api/axious";
+import Navbar from "../components/Navbar";
+import Footer from "../components/home/Footer";
 
 function Profile() {
     const [user, setUser] = useState(null);
@@ -110,6 +112,7 @@ function Profile() {
     }
 
     return (
+        <Navbar/>
         <div className="min-h-screen bg-gray-50 px-4 py-10 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-5xl space-y-8">
 
@@ -302,6 +305,7 @@ function Profile() {
 
             </div>
         </div>
+        <Footer/>
     );
 }
 
