@@ -7,6 +7,7 @@ import Login from "./components/Login";
 import AddProduct from "./Admin/AddProduct";
 import ProductList from "./Admin/ProductList";
 import EditProduct from "./Admin/EditProduct";
+import AdminLogin from "./Admin/AdminLogin";
 import ProtectedAdminRoute from "./Admin/ProtectedAdminRoute";
 
 import AddCategory from "./Admin/AddCategory";
@@ -28,6 +29,7 @@ import Checkout from "./components/Checkout";
 function App() {
     return (
         <Routes>
+
             {/* Customer Store */}
             <Route path="/" element={<Home />} />
             <Route path="/about" element={<About />} />
@@ -38,15 +40,15 @@ function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/checkout" element={<Checkout />} />
 
-            {/* Authentication */}
+            {/* Customer Authentication */}
             <Route path="/signup" element={<Signup />} />
             <Route path="/login" element={<Login />} />
 
-            {/* Admin Panel */}
-            {/* <Route path="/admin" element={<AdminLayout />}>
-                <Route index element={<AdminDashboard />} /> */}
-
-
+            {/* Separate Admin Login - Public Route */}
+            <Route
+                path="/admin/login"
+                element={<AdminLogin />}
+            />
 
             {/* Protected Admin Panel */}
             <Route
@@ -59,7 +61,6 @@ function App() {
             >
                 <Route index element={<AdminDashboard />} />
 
-
                 {/* Products */}
                 <Route path="products/all" element={<ProductList />} />
                 <Route path="products/add" element={<AddProduct />} />
@@ -69,10 +70,10 @@ function App() {
                 <Route path="categories/add" element={<AddCategory />} />
                 <Route path="categories/all" element={<CategoryList />} />
 
-
                 {/* Orders */}
                 <Route path="orders/all" element={<OrderList />} />
             </Route>
+
         </Routes>
     );
 }

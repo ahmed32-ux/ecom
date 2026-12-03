@@ -11,42 +11,31 @@ function ProtectedAdminRoute({ children }) {
         let isMounted = true;
 
         const verifyAdmin = async () => {
-            const token = localStorage.getItem("token");
+            const adminToken = localStorage.getItem("adminToken");
 
-            if (!token) {
-                if (isMounted) {
-                    setIsChecking(false);
-                }
+            if (!adminToken) {
+                if (isMounted) setIsChecking(false);
                 return;
             }
 
             try {
-                // const response = await api.get("/admin/dashboard", {
-                //     headers: {
-                //         Authorization: `Bearer ${token}`
-                //     }
-                // });
-
                 const response = await api.get("/admin/dashboard");
-                const admin = response.data?.admin;
 
                 if (isMounted) {
-                    setIsAdmin(admin?.role === "admin");
+                    setIsAdmin(
+                        response.data?.admin?.role === "admin"
+                    );
                 }
-
             } catch (error) {
-                console.log(
-                    "Admin Verification Failed:",
-                    error.response?.data?.message || error.message
-                );
+                console.error("Admin verification failed:", error);
 
                 if (isMounted) {
+                    localStorage.removeItem("adminToken");
+                    localStorage.removeItem("adminUser");
                     setIsAdmin(false);
                 }
             } finally {
-                if (isMounted) {
-                    setIsChecking(false);
-                }
+                if (isMounted) setIsChecking(false);
             }
         };
 
@@ -67,12 +56,10 @@ function ProtectedAdminRoute({ children }) {
         );
     }
 
-    if (!localStorage.getItem("token")) {
-        return <Navigate to="/login" replace />;
-    }
-
     if (!isAdmin) {
-        return <Navigate to="/" replace />;
+        return localStorage.getItem("token")
+            ? <Navigate to="/" replace />
+            : <Navigate to="/admin/login" replace />;
     }
 
     return children;
