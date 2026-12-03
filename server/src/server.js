@@ -7,8 +7,7 @@ const productRoute = require ("../routes/productRoutes")
 const categoryRoute = require ("../routes/categoryRoutes");
 const cartRoute = require ("../routes/cartRoutes")
 const orderRoutes = require("../routes/orderRoutes");
-
-
+const adminRoutes = require("../routes/adminRoutes");
 
 // Create Express App
 const app = express();
@@ -23,6 +22,8 @@ app.use("/api/product", productRoute);
 app.use("/api/categories", categoryRoute);
 app.use("/api/cart", cartRoute);
 app.use("/api/order", orderRoutes);
+app.use("/api/admin", adminRoutes);
+
 
 
 

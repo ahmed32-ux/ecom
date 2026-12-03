@@ -8,22 +8,25 @@ const api = axios.create({
     },
 });
 
-// Automatically attach JWT token to protected requests
+// Automatically attach the correct JWT token
 api.interceptors.request.use(
     (config) => {
         if (typeof window !== "undefined") {
-            const token = localStorage.getItem("token");
+            const isAdminRequest = config.url?.startsWith("/admin");
+
+            const token = isAdminRequest
+                ? localStorage.getItem("adminToken")
+                : localStorage.getItem("token");
 
             if (token) {
+                config.headers = config.headers || {};
                 config.headers.Authorization = `Bearer ${token}`;
             }
         }
 
         return config;
     },
-    (error) => {
-        return Promise.reject(error);
-    }
+    (error) => Promise.reject(error)
 );
 
 export default api;
