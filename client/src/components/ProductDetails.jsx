@@ -194,7 +194,7 @@ function ProductDetails() {
                                         : "Add to Cart"}
                                 </button>
 
-                                {/* Buy Now */}
+                                {/* Buy Now Button*/}
                                 <button
                                     type="button"
                                     onClick={handleAddToCart}
