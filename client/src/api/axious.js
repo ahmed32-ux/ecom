@@ -2,21 +2,12 @@
 import axios from "axios";
 
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL,
+    baseURL:
+        import.meta.env.VITE_API_URL ||
+        "http://localhost:5000/api",
 });
 
-// For local host
-// const api = axios.create({
-//     baseURL: "http://localhost:5000/api",
-//     headers: {
-//         "Content-Type": "application/json",
-//     },
-// });
-
-
-
-
-// Automatically attach the correct JWT token
+// Automatically attach JWT token
 api.interceptors.request.use(
     (config) => {
         if (typeof window !== "undefined") {
